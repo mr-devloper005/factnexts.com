@@ -1,22 +1,13 @@
 /*
   Editable global theme layer.
 
-  Safe for UI editors / AI tools:
-  - Full site background
-  - Global text color
-  - Editable-only typography
-  - Selection color
-  - Scrollbar feel
-  - Article body typography accents
-
-  Do not add data fetching, scripts, or route logic here.
+  Reference: architectural editorial magazine (homemag-architecture-magazine.webflow.io).
+  Monochrome cool-grey palette, Fraunces serif + Satoshi sans, sharp surfaces,
+  pill-outline buttons. No saturated accent colour.
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
-
-/* Per-task display + body typefaces (consumed via task-themes.ts). */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,325;0,9..144,350;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,400;1,9..144,500;1,9..144,600&display=swap');
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
 
 body {
   background-color: var(--slot4-page-bg) !important;
@@ -25,26 +16,50 @@ body {
 }
 
 .editable-site-root {
-  /* Yelp-style clean sans, used for both display and body. */
-  --editable-font-display: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --editable-font-body: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  /* Premium easing curve used across every hover + transition. */
+  --editable-font-display: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+  --editable-font-body: 'Satoshi', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --editable-font-mono: ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  /* Quiet editorial easing curve used across every hover + transition. */
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
   font-family: var(--editable-font-body);
+  font-feature-settings: 'ss01', 'ss02';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/*
-  Site-wide premium motion.
-
-  1. Unify the easing of every existing transition/hover to one refined curve.
-  2. Add a smooth "post open" entry animation that replays on each navigation
-     (driven by EditablePageMotion remounting the content per route).
-  Durations stay defined per-component via Tailwind utilities.
-*/
 .editable-site-root *,
 .editable-site-root *::before,
 .editable-site-root *::after {
   transition-timing-function: var(--ease-premium);
+}
+
+/* Display helpers consumed by JSX. */
+.editable-display {
+  font-family: var(--editable-font-display);
+  font-variation-settings: 'opsz' 96, 'SOFT' 100, 'WONK' 0;
+  letter-spacing: -0.01em;
+}
+
+.editable-serif-italic {
+  font-family: var(--editable-font-display);
+  font-style: italic;
+  font-variation-settings: 'opsz' 72, 'SOFT' 100, 'WONK' 0;
+}
+
+.editable-mono {
+  font-family: var(--editable-font-mono);
+  letter-spacing: 0.02em;
+}
+
+/* Small-caps label consumed as an ergonomic alternative to inline tracking utilities. */
+.editable-eyebrow {
+  font-family: var(--editable-font-body);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: var(--slot4-muted-text);
 }
 
 @keyframes editable-enter {
@@ -58,14 +73,34 @@ body {
   }
 }
 
-/* The content region rises + fades on open; `backwards` clears the transform
-   afterwards so sticky sidebars keep working. */
 .editable-enter > * {
   animation: editable-enter 0.6s var(--ease-premium) backwards;
   will-change: transform, opacity;
 }
 
+/* Scroll-reveal driver — pairs with EditableReveal client component. */
+.editable-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* Only hide when JS has flagged the browser can drive the reveal. */
+html.editable-reveal-active .editable-reveal:not(.is-visible) {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+}
+
+.editable-reveal {
+  transition: opacity 0.9s var(--ease-premium), transform 0.9s var(--ease-premium);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html.editable-reveal-active .editable-reveal:not(.is-visible),
+  .editable-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
   .editable-enter > * {
     animation: none;
   }
@@ -81,9 +116,10 @@ body {
 .editable-site-root h2,
 .editable-site-root h3,
 .editable-site-root h4,
-.editable-display {
+.editable-site-root .editable-display {
   font-family: var(--editable-font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  font-variation-settings: 'opsz' 72, 'SOFT' 100;
 }
 
 .editable-site-root p,
@@ -97,27 +133,83 @@ body {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--slot4-accent-fill) 28%, transparent);
+  background: color-mix(in oklab, var(--slot4-accent-fill) 24%, transparent);
   color: var(--slot4-page-text);
 }
 
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
 ::-webkit-scrollbar-track {
-  background: color-mix(in oklab, var(--slot4-page-bg) 88%, black);
+  background: var(--slot4-page-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--slot4-accent) 45%, transparent);
+  background: color-mix(in oklab, var(--slot4-accent) 22%, var(--slot4-page-bg));
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklab, var(--slot4-accent) 68%, transparent);
+  background: color-mix(in oklab, var(--slot4-accent) 55%, transparent);
+}
+
+.article-content {
+  font-family: var(--editable-font-body);
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--slot4-page-text);
+}
+
+.article-content h2,
+.article-content h3 {
+  font-family: var(--editable-font-display);
+  font-variation-settings: 'opsz' 96, 'SOFT' 100;
+  color: var(--slot4-page-text);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  margin: 2.2rem 0 1rem;
 }
 
 .article-content h2 {
-  color: var(--slot4-accent);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 350;
+}
+
+.article-content h3 {
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 400;
+}
+
+.article-content p {
+  margin: 0 0 1.15rem;
 }
 
 .article-content a {
-  color: var(--slot4-accent-fill);
+  color: var(--slot4-page-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.article-content blockquote {
+  font-family: var(--editable-font-display);
+  font-style: italic;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  line-height: 1.35;
+  border-left: 2px solid var(--slot4-accent);
+  padding: 0.25rem 0 0.25rem 1.5rem;
+  margin: 2rem 0;
+  color: var(--slot4-page-text);
+}
+
+.article-content ul,
+.article-content ol {
+  padding-left: 1.4rem;
+  margin: 0 0 1.25rem;
+}
+
+.article-content li {
+  margin: 0.35rem 0;
 }
