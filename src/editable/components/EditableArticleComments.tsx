@@ -2,23 +2,11 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { MessageCircle, Send } from 'lucide-react'
+import { editableDesignContract as dc } from '@/editable/layouts/design-contract'
 
 type Comment = { id: string; name: string; comment: string; createdAt: string }
 
 const storageKey = (slug: string) => `editable:article-comments:${slug}`
-
-function timeAgo(value?: string) {
-  if (!value) return ''
-  const then = new Date(value).getTime()
-  if (Number.isNaN(then)) return ''
-  const mins = Math.max(1, Math.floor((Date.now() - then) / 60000))
-  if (mins < 60) return `${mins} min ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours} hr ago`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days} ${days === 1 ? 'day' : 'days'} ago`
-  return new Date(then).toLocaleDateString()
-}
 
 function initial(name: string) {
   return (name.trim()[0] || 'G').toUpperCase()
@@ -29,8 +17,6 @@ export function EditableArticleComments({ slug, comments = [] }: { slug: string;
   const [name, setName] = useState('')
   const [text, setText] = useState('')
 
-  // Load this article's comments after mount (initial render stays in sync with
-  // the server so there's no hydration mismatch).
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(storageKey(slug))
@@ -63,59 +49,57 @@ export function EditableArticleComments({ slug, comments = [] }: { slug: string;
     setText('')
   }
 
-  // User comments (newest first) sit above any existing comments.
   const all = useMemo(() => [...stored, ...comments], [stored, comments])
+  const inputCls = 'w-full border-b border-[var(--editable-border)] bg-transparent px-1 py-3 text-[15px] font-medium outline-none transition-colors duration-300 placeholder:text-[var(--slot4-muted-text)] focus:border-[var(--slot4-page-text)]'
 
   return (
-    <section className="mt-14 border-t border-[var(--tk-line)] pt-10">
-      <div className="flex items-center gap-2 text-lg font-semibold">
-        <MessageCircle className="h-5 w-5 text-[var(--tk-accent)]" /> Comments
-        <span className="text-[var(--tk-muted)]">({all.length})</span>
+    <section className="mt-16 border-t border-[var(--editable-border)] pt-10">
+      <div className="flex items-baseline gap-3">
+        <MessageCircle className="h-4 w-4 text-[var(--slot4-page-text)]" />
+        <h2 className="editable-display text-[clamp(1.5rem,2.4vw,2rem)] font-light tracking-[-0.005em]">Comments</h2>
+        <span className="editable-eyebrow">{all.length}</span>
       </div>
 
-      <form onSubmit={submit} className="mt-6 rounded-[var(--tk-radius)] border border-[var(--tk-line)] bg-[var(--tk-surface)] p-5">
+      <form onSubmit={submit} className="mt-8 grid gap-6 border border-[var(--editable-border)] bg-[var(--slot4-panel-bg)] p-7">
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Your name (optional)"
           maxLength={60}
-          className="h-11 w-full rounded-lg border border-[var(--tk-line)] bg-[var(--tk-bg)] px-4 text-sm text-[var(--tk-text)] outline-none transition focus:border-[var(--tk-accent)]"
+          className={inputCls}
         />
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Share your thoughts…"
-          rows={3}
+          placeholder="Add to the conversation…"
+          rows={4}
           maxLength={1500}
-          className="mt-3 w-full resize-y rounded-lg border border-[var(--tk-line)] bg-[var(--tk-bg)] px-4 py-3 text-sm leading-6 text-[var(--tk-text)] outline-none transition focus:border-[var(--tk-accent)]"
+          className={`${inputCls} resize-none`}
         />
-        <div className="mt-3 flex justify-end">
+        <div className="flex justify-end">
           <button
             type="submit"
             disabled={!text.trim()}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--tk-accent)] px-6 py-2.5 text-sm font-bold text-[var(--tk-on-accent)] transition hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${dc.button.accent} disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            <Send className="h-4 w-4" /> Post comment
+            <Send className="h-3.5 w-3.5" /> Post comment
           </button>
         </div>
       </form>
 
-      <div className="mt-6 grid gap-3">
+      <div className="mt-10 divide-y divide-[var(--editable-border)] border-y border-[var(--editable-border)]">
         {all.map((comment) => (
-          <div key={comment.id} className="rounded-[var(--tk-radius)] border border-[var(--tk-line)] bg-[var(--tk-surface)] p-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--tk-accent-soft)] text-sm font-bold text-[var(--tk-accent)]">
-                {initial(comment.name)}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--tk-text)]">{comment.name || 'Guest'}</p>
-                {comment.createdAt ? <p className="text-xs text-[var(--tk-muted)]">{timeAgo(comment.createdAt)}</p> : null}
-              </div>
+          <div key={comment.id} className="grid grid-cols-[auto_1fr] gap-5 py-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--editable-border)] text-[13px] font-medium text-[var(--slot4-page-text)]">
+              {initial(comment.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="editable-eyebrow">{comment.name || 'Guest'}</p>
+              <p className="mt-3 whitespace-pre-line text-[15px] leading-[1.7] text-[var(--slot4-page-text)]">{comment.comment}</p>
             </div>
-            <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[var(--tk-text)]">{comment.comment}</p>
           </div>
         ))}
-        {!all.length ? <p className="text-sm text-[var(--tk-muted)]">Be the first to comment.</p> : null}
+        {!all.length ? <p className="py-8 text-[14px] text-[var(--slot4-muted-text)]">Be the first to add to the thread.</p> : null}
       </div>
     </section>
   )
